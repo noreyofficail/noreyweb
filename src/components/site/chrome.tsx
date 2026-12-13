@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { AllContent } from "@/lib/content";
 import { formatPhone } from "@/lib/content";
 import type { SitePackage } from "@/lib/site-data";
+import { BookLink } from "./book-link";
 import { Mark } from "./parts";
 
 /** Each part of the site has its own page. */
@@ -126,7 +127,7 @@ export function Footer({ home, crumbs, content, packages }: { home: "" | "/"; cr
             <li>
               {home === "" ? (
                 // Pages with the booking sheet open it here instead of reloading (review r11 #10).
-                <button className="foot__link" type="button" data-book="" data-role="Planner">Ask about a wedding</button>
+                <BookLink className="foot__link" whatsapp={contact.whatsapp} planner>Ask about a wedding</BookLink>
               ) : (
                 <Link href="/?book=planner">Ask about a wedding</Link>
               )}

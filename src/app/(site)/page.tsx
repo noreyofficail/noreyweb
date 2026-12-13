@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
+import { BookLink } from "@/components/site/book-link";
 import { Head, Photo, PhotoWall, Words } from "@/components/site/parts";
 import { FaqSection, FinalSection, HowSection, KeepSection, PackagesSection, PeopleSection, PlannersSection, photoOf, wallPhotos } from "@/components/site/sections";
 import { SiteShell } from "@/components/site/shell";
@@ -84,7 +85,7 @@ export default async function Home() {
             <p className="hero__tag">{c.hero.tag}</p>
             <p className="hero__intro">{c.hero.intro}</p>
             <div className="hero__ctas">
-              <button className="pill pill--gold" type="button" data-book="">Check your date</button>
+              <BookLink className="pill pill--gold" whatsapp={c.contact.whatsapp}>Check your date</BookLink>
               <a className="pill pill--ghost" href="/how-it-works">See how it works</a>
             </div>
           </div>

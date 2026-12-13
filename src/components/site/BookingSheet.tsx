@@ -20,6 +20,8 @@ const parse = (s: string) => {
   return new Date(y, m - 1, d, 12);
 };
 const longDate = (s: string) => parse(s).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+/** A number pasted from WhatsApp or contacts: invisible direction marks dropped, dashes made plain (as the server does). */
+const tidyPhone = (p: string) => p.replace(/\p{Cf}/gu, "").replace(/[\u2010-\u2015\u2212]/g, "-");
 const monthKey = (y: number, m: number) => `${y}-${String(m + 1).padStart(2, "0")}`;
 
 export function BookingSheet({ packages, whatsapp, doneMessage }: { packages: Pack[]; whatsapp: string; doneMessage: string }) {
@@ -78,11 +80,13 @@ export function BookingSheet({ packages, whatsapp, doneMessage }: { packages: Pa
   const taken = useMemo(() => new Set(unavailable[vKey] ?? []), [unavailable, vKey]);
 
   /* ---------- validation ---------- */
+  // The same characters the server accepts (backend bookingInput.phone).
+  const phoneBad = !/^[+\d\s().-]*$/.test(phone.trim());
   const valid = (() => {
     switch (name_) {
       case "date": return !!date || tbd;
       case "pack": return !!pack;
-      case "you": return name.trim().length > 1 && phone.replace(/\D/g, "").length >= 9;
+      case "you": return name.trim().length > 1 && phone.replace(/\D/g, "").length >= 9 && !phoneBad;
       default: return true;
     }
   })();
@@ -142,6 +146,8 @@ export function BookingSheet({ packages, whatsapp, doneMessage }: { packages: Pa
     const onClick = (e: MouseEvent) => {
       const b = (e.target as Element).closest<HTMLElement>("[data-book]");
       if (!b || b.closest("#sheet")) return;
+      // Cmd/Ctrl/Shift-click or a middle click on a booking link keeps its own meaning (WhatsApp in a new tab).
+      if (b.tagName === "A" && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)) return;
       e.preventDefault();
       const want = (b.dataset.book || "").toLowerCase();
       openSheet({ pack: packages.some((p) => p.slug === want) ? want : null, role: b.dataset.role === "Planner" ? "Planner" : undefined });
@@ -211,6 +217,8 @@ export function BookingSheet({ packages, whatsapp, doneMessage }: { packages: Pa
       const r = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        // A weak mobile connection must not leave "Sending…" forever. Older phones lack AbortSignal.timeout.
+        signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(30_000) : undefined,
         body: JSON.stringify({
           date: tbd ? null : date,
           package: pack === HELP ? null : pack,
@@ -230,8 +238,12 @@ export function BookingSheet({ packages, whatsapp, doneMessage }: { packages: Pa
       }
       if (r.status === 429) setError("Too many requests from this connection. Please try again in a little while, or send it on WhatsApp.");
       else setError(j.message || "Your request didn't go through. Please check the details, or send it on WhatsApp instead.");
-    } catch {
-      setError("You seem to be offline. Your request wasn't sent. Try again, or send it on WhatsApp instead.");
+    } catch (e) {
+      // Timed out: the request may still have arrived, so don't suggest sending it twice.
+      // Chrome before 124 reports the timeout as "AbortError"; nothing else aborts this request.
+      if (e instanceof DOMException && (e.name === "TimeoutError" || e.name === "AbortError"))
+        setError("Your connection is very slow and we didn't get an answer. Your request may have arrived: please send it on WhatsApp too, so we're sure to see it.");
+      else setError("You seem to be offline. Your request wasn't sent. Try again, or send it on WhatsApp instead.");
     } finally {
       setSending(false);
     }
@@ -355,8 +367,9 @@ export function BookingSheet({ packages, whatsapp, doneMessage }: { packages: Pa
               ))}
             </div>
             <label className="field"><span>Your name</span><input type="text" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
-            <label className="field"><span>Phone or WhatsApp</span><input type="tel" value={phone} maxLength={30} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="+251 9…" /></label>
-            <label className="hp" aria-hidden="true">Website<input type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
+            <label className="field"><span>Phone or WhatsApp</span><input type="tel" value={phone} maxLength={30} onChange={(e) => setPhone(tidyPhone(e.target.value))} inputMode="tel" autoComplete="tel" placeholder="+251 9…" aria-invalid={phoneBad || undefined} aria-describedby={phoneBad ? "phone-bad" : undefined} /></label>
+            {phoneBad && <p className="hint" id="phone-bad" role="alert">Use digits only, for example +251 9…</p>}
+            <label className="hp" aria-hidden="true">Leave empty<input type="text" name="nr-trap" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
           </section>
 
           <section className={`stage${name_ === "review" ? " is-on" : ""}${name_ === "review" && dir < 0 ? " back" : ""}`} data-stage="review">

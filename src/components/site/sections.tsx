@@ -2,6 +2,7 @@
    Packages, ...) use the same components, so a change in the admin shows everywhere. */
 import { birr, compareRows, fillTokens } from "@/lib/packages";
 import type { SiteData } from "@/lib/site-data";
+import { BookLink } from "./book-link";
 import { Head, Ic, Mark, Photo, PhotoWall, Rig } from "./parts";
 
 /** Looks up a photo by media id. */
@@ -144,7 +145,7 @@ export function KeepSection({ d }: { d: SiteData }) {
           <h3>{c.keep.episode.title}</h3>
           <p>{t(c.keep.episode.body)}</p>
           <div className="tile__links">
-            <button className="pill pill--gold pill--sm" type="button" data-book="">Check your date</button>
+            <BookLink className="pill pill--gold pill--sm" whatsapp={d.content.contact.whatsapp}>Check your date</BookLink>
             <a className="pill pill--ghost pill--sm" href="/packages">See packages</a>
           </div>
           <div className="ep">
@@ -214,7 +215,7 @@ export function PackagesSection({ d }: { d: SiteData }) {
             <p className="plan__line">{p.line}</p>
             <p className="plan__price">{birr(p.priceBirr)} birr</p>
             <div className="plan__cta">
-              <button className="pill pill--gold pill--sm" type="button" data-book={p.slug} aria-label={`Book ${p.name}`}>Book</button>
+              <BookLink className="pill pill--gold pill--sm" whatsapp={d.content.contact.whatsapp} pack={p.slug} packName={p.name} label={`Book ${p.name}`}>Book</BookLink>
               <a className="textlink" href={`/packages/${p.slug}`} aria-label={`Learn more about ${p.name}`}>Learn more</a>
             </div>
           </article>
@@ -281,7 +282,7 @@ export function PlannersSection({ d }: { d: SiteData }) {
         <ul className="perks">
           {c.planners.perks.map((p, i) => <li key={i}><b>{p.lead}</b> {p.rest}</li>)}
         </ul>
-        <button className="pill pill--light" type="button" data-book="" data-role="Planner">{c.planners.button}</button>
+        <BookLink className="pill pill--light" whatsapp={c.contact.whatsapp} planner>{c.planners.button}</BookLink>
       </div>
     </section>
     </>
@@ -326,7 +327,7 @@ export function FinalSection({ d }: { d: SiteData }) {
       <span className="final__mark" data-mark="" data-draw=""><Mark /></span>
       <h2><Head text={c.final.title} /></h2>
       <p>{c.final.body}</p>
-      <button className="pill pill--gold" type="button" data-book="">Check your date</button>
+      <BookLink className="pill pill--gold" whatsapp={c.contact.whatsapp}>Check your date</BookLink>
     </section>
     </>
   );

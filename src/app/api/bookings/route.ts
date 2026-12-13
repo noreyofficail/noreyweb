@@ -45,7 +45,10 @@ export async function POST(req: Request) {
       signal: AbortSignal.timeout(20_000),
     });
     return json(r.status, await r.json());
-  } catch {
+  } catch (e) {
+    // Timed out: the API may still have saved it, so don't invite a second copy.
+    if (e instanceof DOMException && (e.name === "TimeoutError" || e.name === "AbortError"))
+      return json(504, { message: "We didn't get an answer in time. Your request may have arrived: please send it on WhatsApp too, so we're sure to see it." });
     return json(502, { message: "We could not send your request. Please try again in a moment." });
   }
 }

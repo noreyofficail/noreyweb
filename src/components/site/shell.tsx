@@ -2,6 +2,7 @@
 import { birr, bookingLine } from "@/lib/packages";
 import type { SiteData } from "@/lib/site-data";
 import { BookingSheet } from "./BookingSheet";
+import { BookLink } from "./book-link";
 import { HomeBehaviour } from "./behaviour";
 import { Footer, SiteMenu, SiteNav } from "./chrome";
 
@@ -11,7 +12,7 @@ export function SiteShell({ d, current, crumbs, title, light = true, children }:
   const c = d.content;
   return (
     <>
-      <SiteNav current={current} cta={<button className="pill pill--gold pill--xs" type="button" data-book="">Check your date</button>} />
+      <SiteNav current={current} cta={<BookLink className="pill pill--gold pill--xs" whatsapp={c.contact.whatsapp}>Check your date</BookLink>} />
       <SiteMenu current={current} cta={<button className="pill pill--gold" type="button" data-book="">Check your date</button>} />
       <main id="main" className={light ? "is-light" : undefined}>
         {title && <h1 className="sr-only">{title}</h1>}
