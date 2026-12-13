@@ -1,0 +1,9 @@
+# Keep secrets, local data and build output out of the image.
+.env*
+!.env.example
+node_modules
+.next
+*.tsbuildinfo
+.git
+.DS_Store
+npm-debug.log*
