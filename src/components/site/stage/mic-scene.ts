@@ -51,11 +51,9 @@ export type StageOptions = {
   hooks: StageHooks;
   /** keep the tier: no stepping down (?stage= in the address) */
   fixed?: boolean;
-  /** "hero": the mic on its stand, the camera tour, the ring (the default). "apart": the same mic alone on
-      charcoal, coming apart along its axis as the page scrolls, a gold ring scanning up it, each part's
-      place on the screen written for the page's labels (APART, home.ts). "set": the mic on its stand with a
-      package's cameras on tripods round it (choose), seen from above at three quarters (packs.ts) */
-  scene?: "hero" | "apart" | "set";
+  /** "hero": the mic on its stand, the camera tour, the ring (the default). "set": the mic on its stand with
+      a package's cameras on tripods round it (choose), seen from above at three quarters (packs.ts) */
+  scene?: "hero" | "set";
 };
 
 /** a moment for the page between the pieces of the build, so no one piece holds it up for long */
@@ -96,26 +94,6 @@ const RING_SPIN = (p: number) => {
   return Math.PI * 3 * Math.pow(1 - x, 2.4);
 };
 
-/* ---------- the mic coming apart (scene "apart") ----------
-   Each part moves along the mic's axis by `open` metres when fully apart. The labels on the page point at
-   `y` (on the axis, in the part's own space), `r` out to the side the label is on (-1 left, 1 right). The
-   order is the page's labels' order (data-i in sections.tsx): the grille, the capsule, its shock mount,
-   the engraved band, the plug. */
-type Part = "head" | "capsule" | "band" | "body" | "plug";
-const OPEN: Record<Part, number> = { plug: -0.07, body: 0, band: 0.055, capsule: 0.12, head: 0.24 };
-const APART: { part: Part; y: number; r: number; side: -1 | 1 }[] = [
-  { part: "head", y: 0.16, r: 0.056, side: 1 },
-  { part: "capsule", y: 0, r: 0.031, side: 1 },
-  { part: "capsule", y: -0.045, r: 0.032, side: -1 }, // the shock mount's rods, under the capsule
-  { part: "band", y: 0.0575, r: 0.054, side: -1 },
-  { part: "plug", y: -0.017, r: 0.011, side: -1 },
-];
-/** the mic's ends, apart and together (its axis), to keep it centred as it opens */
-const SPAN_SHUT: [number, number] = [-0.181, 0.241];
-const SPAN_OPEN: [number, number] = [SPAN_SHUT[0] + OPEN.plug, SPAN_SHUT[1] + OPEN.head];
-/** over the pin: the parts separate, the scan rises up the mic and each label draws as it passes */
-const apartAt = (p: number) => ({ open: smooth(clamp01((p - 0.08) / 0.42)), scan: clamp01((p - 0.14) / 0.5) });
-
 /** who is talking at a point of the scroll (the captions): -1 = nobody */
 const speakerAt = (p: number) => (p > 0.14 && p < 0.42 ? 0 : p >= 0.46 && p < 0.7 ? 1 : -1);
 
@@ -132,10 +110,9 @@ const PIVOT_Y = 0.52;
 const TILT = 0.16;
 
 export async function mountStage(host: HTMLElement, opts: StageOptions): Promise<Stage> {
-  // the parts floating apart cast no shadow worth a shadow map (there is no floor)
-  const q = opts.scene === "apart" ? { ...QUALITY[opts.tier], shadow: 0 } : QUALITY[opts.tier];
+  const q = QUALITY[opts.tier];
   const canvas = document.createElement("canvas");
-  canvas.className = opts.scene === "apart" ? "apart__canvas" : opts.scene === "set" ? "pset__canvas" : "hero__canvas";
+  canvas.className = opts.scene === "set" ? "pset__canvas" : "hero__canvas";
   // transparent: the page's ivory shows behind the mic
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: q.aa, alpha: true, powerPreference: "high-performance" });
   try {
@@ -356,9 +333,8 @@ const baseProfile: P2[] = ([
 
 async function build(host: HTMLElement, opts: StageOptions, q: Quality, canvas: HTMLCanvasElement, renderer: THREE.WebGLRenderer): Promise<Stage> {
   const { still, hooks } = opts;
-  const apart = opts.scene === "apart";
   const set = opts.scene === "set";
-  const hero = !apart && !set;
+  const hero = !set;
   /* Loading progress for the page: the build, the shaders, the first frame (nothing is downloaded). */
   const part = { build: 0, warm: 0, frame: 0 };
   let told = 0;
@@ -530,8 +506,7 @@ async function build(host: HTMLElement, opts: StageOptions, q: Quality, canvas: 
   const yokeSpace = add(new THREE.Group(), stand, 0, PIVOT_Y, 0); // the yoke's knobs at the origin
   const mic = add(new THREE.Group(), yokeSpace);
   mic.rotation.x = TILT; // leaning toward whoever is talking
-  // its parts, each in a group of its own so they can come apart along the axis (scene "apart"; the
-  // capsule's group is made with it, below)
+  // its parts, each in a group of its own (the capsule's group is made with it, below)
   const body = add(new THREE.Group(), mic);
   const band = add(new THREE.Group(), mic);
   const head = add(new THREE.Group(), mic);
@@ -554,7 +529,7 @@ async function build(host: HTMLElement, opts: StageOptions, q: Quality, canvas: 
 
   // the gold band, engraved; four screws between the names
   const font = (() => {
-    const h1 = document.querySelector(".hero__title, .sec-title"); // (pages without the hero: the "apart" scene)
+    const h1 = document.querySelector(".hero__title, .sec-title"); // (pages without the hero: the "set" scene)
     return (h1 && getComputedStyle(h1).fontFamily) || "sans-serif";
   })();
   const voiceFont = (() => {
@@ -720,15 +695,11 @@ async function build(host: HTMLElement, opts: StageOptions, q: Quality, canvas: 
   }
   await step();
 
-  /** the set around the mic: none of it is in the "apart" scene */
-  const heroOnly: THREE.Object3D[] = [];
-
   /* ---------- the floor: the page's ivory is behind; the floor here only takes the shadows ---------- */
   const floorShadow = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ color: new THREE.Color(0x2a2927), opacity: 0.17 }));
   floorShadow.rotation.x = -Math.PI / 2;
   floorShadow.receiveShadow = true;
   scene.add(floorShadow);
-  heroOnly.push(floorShadow);
   // the darker, softer shadow right under the base (always there, also without a shadow map)
   const blobTex = keep(new THREE.CanvasTexture(spot("rgba(42,41,39,.55)", "rgba(42,41,39,0)")));
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, toneMapped: false }));
@@ -736,13 +707,11 @@ async function build(host: HTMLElement, opts: StageOptions, q: Quality, canvas: 
   blob.position.y = 0.0006;
   blob.renderOrder = -1;
   scene.add(blob);
-  heroOnly.push(blob);
   // the warm glow behind the head, brighter while someone talks
   const haloTex = keep(new THREE.CanvasTexture(spot("rgba(216,178,110,.75)", "rgba(216,178,110,0)")));
   haloTex.colorSpace = THREE.SRGBColorSpace;
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.4 }));
   scene.add(halo);
-  heroOnly.push(halo);
   const headCentre = new THREE.Vector3();
   // the name, giant, standing on the floor behind the mic: the first shot's backdrop, which the tour then
   // passes in perspective. Flat gold like the page's gold (not lit, not tone-mapped). It faces the first
@@ -753,7 +722,6 @@ async function build(host: HTMLElement, opts: StageOptions, q: Quality, canvas: 
     const [cx, , cz] = KEYS[0].pos;
     const plinth = add(new THREE.Group(), scene, (-cx * BACK) / cz, 0, -BACK);
     plinth.rotation.y = Math.atan2(cx, cz + BACK);
-    heroOnly.push(plinth);
     const plate = nameplate(font);
     const nameTex = keep(new THREE.CanvasTexture(plate.canvas));
     nameTex.colorSpace = THREE.SRGBColorSpace;
@@ -794,7 +762,6 @@ async function build(host: HTMLElement, opts: StageOptions, q: Quality, canvas: 
     return new THREE.LatheGeometry(pts, q.segs);
   };
   const standing = add(new THREE.Group(), scene, ...RING);
-  heroOnly.push(standing);
   const ringFacing = Math.atan2(RING_AXIS[0], RING_AXIS[2]);
   standing.rotation.y = ringFacing + RING_SPIN(0);
   if (set) standing.removeFromParent();
@@ -808,38 +775,7 @@ async function build(host: HTMLElement, opts: StageOptions, q: Quality, canvas: 
     const ringBand = mesh(ringRim(RING_IN, RING_OUT, RING_HALF), engraved, standing);
     ringBand.rotation.x = Math.PI / 2; // its opening along the axis
     // its partner, lying beside it
-    heroOnly.push(mesh(ringRim(0.024, 0.0288, 0.0045), M.goldPolish, scene, RING[0] - 0.08, 0.0045, RING[2] + 0.03));
-  }
-  await step();
-
-  /* ---------- the "apart" scene: the mic alone on charcoal, its parts apart along its axis ---------- */
-  const groups: Record<Part, THREE.Object3D> = { head, capsule, band, body, plug };
-  const restY = { head: head.position.y, capsule: capsule.position.y, band: band.position.y, body: body.position.y, plug: plug.position.y };
-  const rig = new THREE.Group(); // leans the mic across wide screens, and its top a little away
-  // the scanner: a hairline ring of light round the axis, a soft glow round that, and a warm light with them
-  const scanner = new THREE.Group();
-  const glowMat = (opacity: number) =>
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.08, 0.5), transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-  const scanLine = glowMat(0.95);
-  const scanGlow = glowMat(0.14);
-  const scanLight = new THREE.PointLight(0xffd79a, 0, 0.4, 2);
-  if (apart) {
-    for (const o of heroOnly) o.removeFromParent();
-    scene.add(rig);
-    rig.add(mic); // (out of the yoke)
-    stand.removeFromParent(); // the stand, the yoke and the cable
-    mic.rotation.set(0, 0, 0);
-    for (const [m, tube] of [[scanLine, 0.0006], [scanGlow, 0.0035]] as const) {
-      const r = new THREE.Mesh(new THREE.TorusGeometry(0.076, tube, 8, 160), m);
-      r.rotation.x = Math.PI / 2;
-      r.renderOrder = 10;
-      scanner.add(r);
-    }
-    scanner.add(scanLight);
-    mic.add(scanner);
-    // a darker room and a brighter rim: on the charcoal page the charcoal parts read by their edges
-    scene.environmentIntensity = 0.8;
-    rim.intensity = 3.6;
+    mesh(ringRim(0.024, 0.0288, 0.0045), M.goldPolish, scene, RING[0] - 0.08, 0.0045, RING[2] + 0.03);
   }
   await step();
 
@@ -1019,7 +955,7 @@ async function build(host: HTMLElement, opts: StageOptions, q: Quality, canvas: 
   type Ripple = { x: number; z: number; at: number; amp: number; ring?: THREE.Mesh };
   const ripples: Ripple[] = [];
   const RIPPLE_SPEED = 0.42; // metres a second
-  const DUST_N = apart ? 0 : { high: 1800, mid: 1100, low: 500 }[opts.tier];
+  const DUST_N = { high: 1800, mid: 1100, low: 500 }[opts.tier];
   const dustBase = new Float32Array(DUST_N * 3); // x, z, a phase of its own
   const dustPos = new Float32Array(DUST_N * 3);
   const dustCol = new Float32Array(DUST_N * 3);
@@ -1054,20 +990,18 @@ async function build(host: HTMLElement, opts: StageOptions, q: Quality, canvas: 
   );
   dust.frustumCulled = false;
   if (DUST_N) scene.add(dust);
-  const ringPool = apart
-    ? []
-    : [0, 1, 2].map(() => {
-        const m = new THREE.Mesh(
-          new THREE.RingGeometry(0.972, 1, 160),
-          new THREE.MeshBasicMaterial({ color: 0xc6a15b, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }),
-        );
-        m.rotation.x = -Math.PI / 2;
-        m.position.y = 0.0012;
-        m.visible = false;
-        m.renderOrder = -1;
-        scene.add(m);
-        return m;
-      });
+  const ringPool = [0, 1, 2].map(() => {
+    const m = new THREE.Mesh(
+      new THREE.RingGeometry(0.972, 1, 160),
+      new THREE.MeshBasicMaterial({ color: 0xc6a15b, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }),
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.0012;
+    m.visible = false;
+    m.renderOrder = -1;
+    scene.add(m);
+    return m;
+  });
   /** something landed at (x, z) on the floor */
   const ripple = (x: number, z: number, amp: number, now: number) => {
     const ring = ringPool.find((m) => !m.visible) ?? ringPool[0];
@@ -1202,7 +1136,7 @@ async function build(host: HTMLElement, opts: StageOptions, q: Quality, canvas: 
         held = false;
         spinGoal = 0;
         canvas.style.cursor = "grab";
-      } else if (here && e.type === "pointerup" && !apart && Math.hypot(e.clientX - downX, e.clientY - downY) <= 6) tapFloor(e.clientX, e.clientY);
+      } else if (here && e.type === "pointerup" && Math.hypot(e.clientX - downX, e.clientY - downY) <= 6) tapFloor(e.clientX, e.clientY);
     }
     canvas.addEventListener("pointerup", (e) => up(e));
     canvas.addEventListener("pointercancel", (e) => up(e));
@@ -1334,7 +1268,7 @@ async function build(host: HTMLElement, opts: StageOptions, q: Quality, canvas: 
     else host.style.setProperty(k, v);
   };
   const THRU_KEYS = ["--ring-x", "--ring-y", "--ring-r", "--thru", "--iris", "--flash", "--st"];
-  const PAGE_KEYS = apart ? APART.flatMap((_, i) => [`--x${i}`, `--y${i}`, `--r${i}`]) : set ? [] : THRU_KEYS;
+  const PAGE_KEYS = set ? [] : THRU_KEYS;
 
   const pose = (now: number, dt: number) => {
     const t = (now - t0) / 1000;
@@ -1344,15 +1278,13 @@ async function build(host: HTMLElement, opts: StageOptions, q: Quality, canvas: 
     // a drag turns it on top of that, closely while held, drifting home once let go
     spin += (spinGoal - spin) * (1 - Math.exp(-dt / (held ? 60 : 700)));
     stand.rotation.y = facing + (set ? 0 : spin); // (the set: a drag takes the camera round instead)
-    if (!apart) {
-      dropStep(now);
-      dustStep(now);
-    }
+    dropStep(now);
+    dustStep(now);
     if (set) rigStep(now, dt);
     // the ring spins on its edge, slowing, and stops with its opening to the camera
     standing.rotation.y = ringFacing + RING_SPIN(shown);
     // a voice: syllables (fast), words (slower), breaths between phrases
-    const talking = apart || set || speakerAt(shown) >= 0; // apart and the set: a voice throughout
+    const talking = set || speakerAt(shown) >= 0; // the set: a voice throughout
     const syll = Math.abs(Math.sin(t * 8.7) * Math.sin(t * 3.1 + 1.2));
     const phrase = clamp01(0.55 + 0.6 * Math.sin(t * 0.9 + (speakerAt(shown) === 1 ? 2 : 0)));
     const goal = still ? (talking ? 0.6 : 0.1) : talking ? (0.25 + 0.75 * syll) * phrase : 0.08 + 0.04 * Math.sin(t * 1.3);
@@ -1420,70 +1352,6 @@ async function build(host: HTMLElement, opts: StageOptions, q: Quality, canvas: 
     camera.updateProjectionMatrix();
   };
 
-  /* the "apart" scene: the parts move apart along the axis, the mic turning slowly, the scanner rising;
-     the camera stays in front, a little above, far enough back to keep all of it (and the labels' room) */
-  const axisPoint = new THREE.Vector3();
-  const camRight = new THREE.Vector3();
-  let scanAt = 0; // the scanner's height on the axis (in the mic's space), for the labels
-  const aimApart = (now: number) => {
-    const t = (now - t0) / 1000;
-    const { open, scan } = apartAt(shown);
-    for (const k of Object.keys(groups) as Part[]) groups[k].position.y = restY[k] + OPEN[k] * open;
-    const lo = lerp(SPAN_SHUT[0], SPAN_OPEN[0], open);
-    const hi = lerp(SPAN_SHUT[1], SPAN_OPEN[1], open);
-    mic.position.y = -(lo + hi) / 2; // kept centred as it opens
-    // turning as it opens, to face the camera once apart (the capsule's film, the names on the band), swaying
-    mic.rotation.y = -1.3 * (1 - open) + (still ? 0 : Math.sin(t * 0.35) * 0.22) + spin;
-    scanAt = lerp(lo - 0.03, hi + 0.03, scan);
-    scanner.position.y = scanAt;
-    const glow = Math.sin(Math.PI * scan); // in and out at the ends
-    scanner.visible = glow > 0.002;
-    scanLine.opacity = 0.95 * glow;
-    scanGlow.opacity = 0.14 * glow;
-    scanLight.intensity = 0.035 * glow;
-    // wide screens lean it across, top to the right, so it runs corner to corner between the labels
-    const a = camera.aspect || 1;
-    const lean = 0.4 * clamp01((a - 0.9) / 0.7);
-    rig.rotation.set(-0.12, 0, -lean);
-    const fov = 30;
-    const tan = Math.tan((fov * Math.PI) / 360);
-    // the camera pulls back as it opens, keeping all of it in a share of the screen's height: most of it
-    // on wide screens (the words are in the corner it leans away from), below the words on tall ones;
-    // on tall screens never so close that the labels at its sides lose their room
-    const fill = a < 1 ? 0.62 : 0.8;
-    const needH = Math.max(0.5, (hi - lo) * Math.cos(lean) + 0.12 * Math.sin(lean)) / fill;
-    const d = Math.max(needH / 2 / tan, 0.62 / 2 / (tan * a));
-    camPos.set(0, 0.16, d);
-    if (!still) {
-      camPos.x += Math.sin(t * 0.53) * 0.004;
-      camPos.y += Math.sin(t * 0.71 + 1) * 0.003;
-    }
-    camera.fov = fov;
-    camera.near = 0.05;
-    camera.position.copy(camPos);
-    camera.lookAt(0, 0, 0);
-    // on tall screens the words take the top: the mic sits in the space below them
-    // (wide: a little to the right, clear of the words' last word)
-    camera.setViewOffset(w, h, -w * 0.05 * clamp01((a - 0.9) / 0.7), -h * (a < 1 ? 0.15 : 0.03), w, h);
-    camera.updateProjectionMatrix();
-  };
-  /* where each label points, for the page (site.css .apart__tag): --x<i>/--y<i> in CSS pixels, the edge
-     of the part on the label's side; --r<i> 0..1, how far the label has drawn (as the scanner passes) */
-  const partsOnPage = () => {
-    camera.updateMatrixWorld();
-    mic.updateWorldMatrix(true, true);
-    camRight.setFromMatrixColumn(camera.matrixWorld, 0);
-    APART.forEach((l, i) => {
-      const g = groups[l.part];
-      axisPoint.set(0, l.y, 0);
-      const local = g.position.y + l.y; // its height on the axis, in the mic's space
-      g.localToWorld(axisPoint).addScaledVector(camRight, l.r * l.side).project(camera);
-      put(`--x${i}`, `${(((axisPoint.x + 1) / 2) * w).toFixed(1)}px`);
-      put(`--y${i}`, `${(((1 - axisPoint.y) / 2) * h).toFixed(1)}px`);
-      put(`--r${i}`, smooth(clamp01((scanAt - local) / 0.05)).toFixed(3));
-    });
-  };
-
   /* the "set" scene: seen from above at three quarters, coming round a little as the page scrolls past it
      (and as far again as a drag takes it), framed to keep the whole ring of cameras; on wide screens the
      words are on the left, so the set stands to the right of them */
@@ -1517,15 +1385,13 @@ async function build(host: HTMLElement, opts: StageOptions, q: Quality, canvas: 
     last = now;
     shown = still ? progress : shown + (progress - shown) * (1 - Math.exp(-dt / 110));
     if (Math.abs(progress - shown) < 1e-4) shown = progress;
-    if (apart) aimApart(now);
-    else if (set) aimSet(now);
+    if (set) aimSet(now);
     else aimTour(now);
 
     pose(now, dt);
     // the end of the scroll: the mic fades into the page (filter, not opacity: the canvas's own fade-in
     // on reveal is an opacity transition, which would lag the scroll)
-    if (apart) partsOnPage();
-    else if (hero) ringOnPage();
+    if (hero) ringOnPage();
     // through the ring, the page's picture covers the stage (home.ts); the mic goes, to save the drawing
     const fade = !hero ? 1 : 1 - smooth(clamp01((shown - 0.95) / 0.02));
     const f = fade < 0.999 ? `opacity(${fade.toFixed(3)})` : "";
