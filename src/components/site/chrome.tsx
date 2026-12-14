@@ -90,7 +90,7 @@ export function Footer({ home, crumbs, content, packages }: { home: "" | "/"; cr
     ["TikTok", contact.tiktok],
   ] as const).filter(([, url]) => url);
   return (
-    <footer className="foot">
+    <footer data-light="" className="foot">
       <div className="thread" aria-hidden="true" />
       <div className="wrap">
         <div className="foot__top">

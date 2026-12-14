@@ -147,7 +147,7 @@ export default async function PackagePage({ params }: PageProps<"/packages/[slug
           </div>
         </section>
 
-        <section className="final">
+        <section data-light="" className="final">
           <span className="final__mark" data-mark="" data-draw=""><Mark /></span>
           <h2>Make {p.name} part of your day.</h2>
           <p>Check your date and we will reply on WhatsApp or by phone.</p>

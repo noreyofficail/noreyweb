@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 // Rendered whole on each request so it works without JavaScript (see the home page).
 export const instant = false;
-export const viewport: Viewport = { themeColor: "#ffffff" };
+export const viewport: Viewport = { themeColor: "#f8f3e8" };
 
 export default async function PackagesPage() {
   await connection();

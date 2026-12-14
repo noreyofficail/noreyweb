@@ -15,7 +15,7 @@ const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * x * (x * (x * 6 - 15) + 10));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-const DARK = new THREE.Color("#120e0b");
+const DARK = new THREE.Color("#252422"); // deep charcoal, as .well in site.css
 const GOLD = new THREE.Color("#d6b06a");
 
 /* the shaft: ring k is SHRINK^k the size of the top ring */

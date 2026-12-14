@@ -103,7 +103,7 @@ const GRASS = new THREE.Color("#5d6a2e");
 // plain sky along its top edge and plain lawn along its bottom edge, so it meets the sky and the lawn here
 const DUSK_SKY = new THREE.Color("#3b4c78");
 const FAR_LAWN = new THREE.Color("#3e3c10");
-const WHITE = new THREE.Color("#ffffff");
+const WHITE = new THREE.Color("#f8f3e8"); // the page ivory (--paper). Exact on the plain path; the rich path's tone mapping greys it a little.
 
 export async function mountStage(host: HTMLElement, opts: StageOptions): Promise<Stage> {
   const q = QUALITY[opts.tier];

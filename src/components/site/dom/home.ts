@@ -1,42 +1,59 @@
-/* Home page behaviour: scroll scenes, tiles, the people (ring / carousel / grid), package paddles, questions.
+/* Home page behaviour: scroll scenes, tiles, the people (ring / carousel / grid), the packages stage (packs.ts), questions.
    The markup (word spans, drawings, dots, waveform) is rendered on the server; this only animates it. */
-import { $, $$, clamp, prefersReduced, sceneProgress, type Scope } from "./scope";
+import { $, $$, clamp, prefersReduced, type Scope } from "./scope";
 import { reveal } from "./site";
 import { closeStage, dropStage, openStage, stageTier, stillFromNowOn } from "../stage/engine";
 import { mountStills, type Stills } from "../stage/stills";
+import { THRU_LOAD_AT, thruAt } from "../stage/ring-timing";
+import { splitForTyping, typeOut } from "./type";
+import { finalDust } from "./dust";
+import { initPacks } from "./packs";
+import { initHow } from "./how";
+import { initKeep } from "./keep";
+import { initTouches } from "./touches";
 
 export function initHome(s: Scope) {
   const reduce = prefersReduced();
 
+  // the headline types itself in (type.ts); the section titles do as they arrive (reveal)
+  const heroTitle = $(".hero__title");
+  if (heroTitle && !reduce) {
+    const letters = splitForTyping(heroTitle);
+    s.timeout(() => typeOut(s, letters, 1100), 250);
+  }
+  // the closing section: dust gathers into the two-rings mark (dust.ts)
+  finalDust(s);
+
   /* ---------- scroll-driven scenes ---------- */
-  const well = $(".well");
-  const wellHost = $<HTMLElement>(".well__stage");
-  const voicesEl = $(".voices");
-  const voices = $$(".voice");
-  const dots = $$(".voices__dots i");
   const howList = $(".how__steps");
   const hsteps = $$(".hstep");
   const hero = $(".hero");
-  const claimEl = $(".claim");
-  const claimWords = $$(".claim .w2");
   const plannersImg = $<HTMLElement>(".planners > .pwall");
 
-  /* The 3D studio at the top (stage/stage-scene.ts). The stylesheet already shows the pinned dusk
-     garden when scripts run and motion is allowed; if the scene can't be drawn, .hero--flat puts the
-     photo back. Caption i shows while the scroll is inside SHOT_WIN[i] (matching the scene's KEYS). */
+  /* The 3D mic at the top (stage/mic-scene.ts). The stylesheet already shows the pinned ivory stage
+     when scripts run and motion is allowed; if the scene can't be drawn, .hero--flat puts the photo
+     back. Caption i shows while the scroll is inside SHOT_WIN[i] (matching the scene's KEYS). */
   const stageHost = $(".hero__stage");
   const shots = $$(".hero__shot");
   const frameEl = $(".hero__frame");
+  const thruEl = $(".hero__thru");
+  // the ring's photos are fetched only on the way to it (their addresses wait in data-src/-srcset)
+  let thruLoaded = false;
+  const loadThru = () => {
+    if (thruLoaded) return;
+    thruLoaded = true;
+    $$<HTMLImageElement>(".hero__thru img[data-src]").forEach((img) => {
+      img.sizes = img.dataset.sizes ?? "";
+      img.srcset = img.dataset.srcset ?? "";
+      img.src = img.dataset.src ?? "";
+    });
+  };
   const tc = $(".hero__tc");
-  const hudActs = $$(".hud__acts li");
-  const hudAct = $(".hud__lbl em");
-  const rolls = $$<HTMLElement>(".hud__digits .roll");
-  const SHOT_WIN: [number, number][] = [[0.19, 0.36], [0.5, 0.67], [0.72, 0.85], [0.92, 2]];
+  const SHOT_WIN: [number, number][] = [[0.19, 0.36], [0.5, 0.67], [0.7, 0.8], [0.975, 2]]; // the last once the strip has settled
   let stage: { setProgress(p: number): void; stop(): void } | null = null;
   let stills: Stills | null = null; // the set as pictures, where the 3D can't run (stage/stills.ts)
   const loadEl = $(".hero__load");
   const loadPct = $(".hero__load b");
-  let wellScene: { setProgress(p: number): void; stop(): void } | null = null;
   const staged = () => !!(hero && stageHost && !hero.classList.contains("hero--flat") && getComputedStyle(stageHost).display !== "none");
   const flat = () => {
     hero?.classList.add("hero--flat");
@@ -50,37 +67,6 @@ export function initHome(s: Scope) {
     ticking = false;
     const vh = innerHeight;
 
-    if (!reduce && well) {
-      const p = sceneProgress(well);
-      well.style.setProperty("--t", clamp((p - 0.8) / 0.14).toFixed(3));
-      wellScene?.setProgress(p);
-    }
-
-    if (!reduce && voicesEl && voices.length) {
-      const p = sceneProgress(voicesEl);
-      const n = voices.length;
-      const seg = Math.min(n - 1, Math.floor(p * n));
-      const local = p * n - seg;
-      voices.forEach((v, i) => {
-        v.classList.toggle("is-on", i === seg);
-        const words = $$(".w", v);
-        // how far this voice has been said: its words light and its photo develops together
-        const said = i < seg ? 1 : i > seg ? 0 : clamp(local / 0.7);
-        v.style.setProperty("--dev", said.toFixed(3));
-        const lit = Math.round(said * words.length);
-        words.forEach((w, k) => w.classList.toggle("lit", k < lit));
-        v.classList.toggle("is-said", i === seg && local > 0.74);
-      });
-      dots.forEach((d, i) => d.classList.toggle("on", i === seg));
-    }
-
-    if (claimEl && claimWords.length) {
-      const r = claimEl.getBoundingClientRect();
-      const f = reduce ? 1 : clamp((vh * 0.92 - r.top) / (vh * 0.5));
-      const lit = Math.round(f * claimWords.length);
-      claimWords.forEach((w, k) => w.classList.toggle("lit", k < lit));
-    }
-
     if (!reduce && plannersImg?.parentElement) {
       const r = plannersImg.parentElement.getBoundingClientRect();
       if (r.bottom > 0 && r.top < vh) {
@@ -91,7 +77,8 @@ export function initHome(s: Scope) {
 
     // How it works: the wave between steps draws as the list scrolls through the screen;
     // a step lights up when the wave reaches it. (--f = how much of the wave after step i is drawn.)
-    if (!reduce && howList && hsteps.length) {
+    // (not while how.ts shows the steps as pinned scenes: the wave is hidden then)
+    if (!reduce && howList && hsteps.length && !howList.parentElement?.closest(".how--stage")) {
       const r = howList.getBoundingClientRect();
       const p = clamp((vh * 0.72 - r.top) / Math.max(r.height * 0.8, 1));
       const span = Math.max(hsteps.length - 1, 1);
@@ -121,23 +108,18 @@ export function initHome(s: Scope) {
         const sec = Math.floor(p * 754);
         const hms = [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map((n) => String(n).padStart(2, "0"));
         tc.textContent = hms.join(":");
-        // the big read-out: each digit is a strip of 0-9 rolled to its number
-        hms.join("").split("").forEach((dg, k) => rolls[k]?.style.setProperty("--d", dg));
       }
-      // which act the camera is in (the captions' windows, and the opening before them)
-      const act = SHOT_WIN.reduce((n, [a], i) => (p >= a ? i + 1 : n), 0);
-      hudActs.forEach((li, i) => li.classList.toggle("is-on", i === act));
-      if (hudAct && hudActs[act]) {
-        const label = `Act ${String(act + 1).padStart(2, "0")} / ${hudActs[act].lastChild?.textContent ?? ""}`;
-        if (hudAct.textContent !== label) hudAct.textContent = label;
-      }
-      hero.style.setProperty("--sp", p.toFixed(4));
-      // The stage is dark until it turns white at the end. The bar reads its tone on scroll, possibly
-      // before this frame ran, so when the tone flips it is asked again on the next frame.
-      if (hero.hasAttribute("data-dark") !== p < 0.9) {
-        hero.toggleAttribute("data-dark", p < 0.9);
-        s.raf(() => window.dispatchEvent(new Event("scroll")));
-      }
+      // through the ring (site.css .hero__thru, stage/ring-timing.ts): the 3D stage times the picture to
+      // its camera; as pictures (or while the 3D loads) it follows the scroll here
+      if (p >= THRU_LOAD_AT) loadThru();
+      const t = thruAt(stage ? 0 : p);
+      hero.style.setProperty("--thru", t.thru.toFixed(3));
+      hero.style.setProperty("--iris", t.iris.toFixed(3));
+      hero.style.setProperty("--flash", t.flash.toFixed(3));
+      hero.style.setProperty("--st", t.st.toFixed(3));
+      thruEl?.classList.toggle("is-open", t.open);
+      // the stage is ivory throughout (the bar stays light); the read-outs go as the mic fades out
+      hero.classList.toggle("hero--done", p >= 0.905);
       stage?.setProgress(p);
       stills?.setProgress(p);
     } else if (!reduce && hero) {
@@ -187,6 +169,7 @@ export function initHome(s: Scope) {
               dropStage();
               stage = null;
               hero?.classList.remove("hero--live");
+              onScroll(); // the page now drives the ring photo layer (the stage's values went with it)
             },
             () => {
               stills?.stop();
@@ -207,8 +190,8 @@ export function initHome(s: Scope) {
           }
           stage = st;
           onScroll();
-          // shown once the figures and the guests' photo are in (the scene stops waiting 6–15 s after its
-          // first frame); a stage kept from an earlier visit is usually ready already, and shows at once
+          // shown once the mic's first frame is drawn; a stage kept from an earlier visit is usually
+          // ready already, and shows at once
           st.ready.then(() => {
             if (stage === st) s.timeout(() => hero?.classList.add("hero--live"), opened.reused ? 0 : 120);
           });
@@ -233,39 +216,6 @@ export function initHome(s: Scope) {
     else s.on(window, "load", () => s.timeout(load, 200), { once: true });
   }
 
-  /* The photo well (stage/well-scene.ts), built when the section comes within a screen of view.
-     Until then, and if it can't be drawn (.well--flat), the drifting photo wall shows instead. */
-  if (!reduce && well && wellHost && getComputedStyle(wellHost).display !== "none") {
-    let asked = false;
-    const near = s.io(
-      ([e]) => {
-        if (!e.isIntersecting || asked) return;
-        asked = true;
-        near.disconnect();
-        let photos: { src: string; w: number; h: number }[] = [];
-        try {
-          photos = JSON.parse(wellHost.dataset.photos || "[]");
-        } catch {
-          photos = [];
-        }
-        import("../stage/well-scene")
-          .then(({ mountWell }) => {
-            if (s.signal.aborted) return;
-            wellScene = mountWell(wellHost, photos);
-            onScroll();
-            s.timeout(() => well.classList.add("well--live"), 120);
-          })
-          .catch(() => well.classList.add("well--flat"));
-      },
-      { rootMargin: "100% 0px" },
-    );
-    near.observe(well);
-    s.signal.addEventListener("abort", () => {
-      wellScene?.stop();
-      wellScene = null;
-    });
-  }
-
   /* ---------- tiles that only animate while visible ---------- */
   const waveBars = $$(".ep__wave i");
   const epTime = $(".ep__time");
@@ -276,16 +226,6 @@ export function initHome(s: Scope) {
     const t = 768 + head * 4; // seconds, purely illustrative
     if (epTime) epTime.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
   };
-  const cap = $(".phone__cap");
-  const caps: string[] = (() => {
-    try {
-      return JSON.parse(cap?.dataset.caps || "[]");
-    } catch {
-      return [];
-    }
-  })();
-  let capI = 0;
-  let capTimer: number | null = null;
   const viewIO = s.io(
     (entries) => entries.forEach((e) => {
       e.target.classList.toggle("in-view", e.isIntersecting);
@@ -294,21 +234,12 @@ export function initHome(s: Scope) {
         s.clearInterval(headTimer);
         headTimer = e.isIntersecting ? s.interval(() => { head = (head + 1) % waveBars.length; drawHead(); }, 280) : null;
       }
-      if (e.target.classList.contains("tile--clips") && cap && caps.length > 1) {
-        s.clearInterval(capTimer);
-        capTimer = e.isIntersecting
-          ? s.interval(() => {
-              cap.classList.add("swap");
-              s.timeout(() => { capI = (capI + 1) % caps.length; cap.textContent = caps[capI]; cap.classList.remove("swap"); }, 300);
-            }, 2200)
-          : null;
-      }
     }),
     { threshold: 0.35 },
   );
   $$(".tile").forEach((t) => viewIO.observe(t));
 
-  reveal(s, ".eyebrow, .sec-title, .sec-sub, .packs__head .textlink, .tile, .plans, .compare__title, .compare__table, .packs__note, .perks li, .planners .pill, .qa, .final h2, .final p, .final .pill");
+  reveal(s, ".eyebrow, .sec-title, .sec-sub, .tile, .pset__pick, .pset__plans, .pset__len, .pset__more, .compare__title, .compare__table, .packs__note, .perks li, .planners .pill, .qa, .final h2, .final p, .final .pill");
 
   /* ---------- who sits down: the same cards as a tilted wall, a turning ring, a flat carousel or a grid ----------
      One person "talks" at a time (gold ring, moving voice bars, their question). The picker morphs the
@@ -318,11 +249,11 @@ export function initHome(s: Scope) {
   if (who) $$(".who__card--echo", who).forEach((e) => e.remove());
   const real = who ? $$(".who__card", who) : [];
   if (who && real.length) {
-    type Mode = "wall" | "ring" | "flat" | "grid";
+    type Mode = "wall" | "table" | "ring" | "flat" | "grid";
     const n = real.length;
     const modeBtns = $$<HTMLButtonElement>(".who-mode");
     const whoPause = $(".who-pause");
-    const isMode = (m: string | null): m is Mode => m === "wall" || m === "ring" || m === "flat" || m === "grid";
+    const isMode = (m: string | null): m is Mode => m === "wall" || m === "table" || m === "ring" || m === "flat" || m === "grid";
     let mode: Mode = "wall";
     try {
       const saved = sessionStorage.getItem("norey-who-layout");
@@ -528,30 +459,73 @@ export function initHome(s: Scope) {
       });
     };
 
+    // Table: a round table seen from above with the mic in its middle (.who-table) and a seat for each
+    // person round it; the person talking has pulled their seat in toward the mic. Their words sit beside
+    // the table (below it on phones), as on the wall. A seat can be dragged in to the mic (see tableDrag).
+    const tableEl = $(".who-table", view);
+    const table = () => {
+      const W = who.clientWidth;
+      const phone = W < 700;
+      const H0 = phone ? clamp(W * 0.98, 300, 420) : clamp(innerHeight * 0.64, 440, 620);
+      const cx = phone ? W / 2 : W * 0.3;
+      const cy = H0 / 2;
+      const sw = phone ? clamp(W * 0.17, 54, 74) : clamp(H0 * 0.17, 76, 104); // a seat, across
+      const R = Math.min(H0 / 2 - sw / 2 - 8, cx - sw / 2 - 6); // where the seats stand
+      const TR = R - sw * 0.62; // the table's radius
+      const rOn = Math.max(TR * 0.55, TR * 0.25 + sw * 0.65); // where the person talking sits
+      return { W, phone, H0, cx, cy, sw, R, TR, rOn };
+    };
+    const seatAngle = (k: number) => -Math.PI / 2 + (k * 2 * Math.PI) / n;
+    const tableSet = (g: ReturnType<typeof table>) => {
+      real.forEach((c, k) => {
+        if (seat?.moved && seat.k === k) return; // being dragged: it stays under the finger
+        const a = seatAngle(k);
+        const r = k === on ? g.rOn : g.R;
+        set(c, { x: g.cx + Math.cos(a) * r - g.sw / 2, y: g.cy + Math.sin(a) * r - g.sw / 2, w: g.sw, h: g.sw, rz: 0, ry: 0, s: k === on ? 1.3 : 1, o: 1, z: k === on ? 30 : 10 });
+      });
+      if (tableEl) {
+        tableEl.style.left = `${who.offsetLeft + g.cx - g.TR}px`;
+        tableEl.style.top = `${who.offsetTop + g.cy - g.TR}px`;
+        tableEl.style.width = tableEl.style.height = `${2 * g.TR}px`;
+      }
+    };
+    // the person talking's words, beside the wall or the table (faded in when they change)
+    const sayNow = () => {
+      if (shown === on) return;
+      fillNow(on);
+      if (shown !== -1 && !reduce) nowIn?.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 600, easing: "cubic-bezier(.2,.7,.2,1)" });
+      shown = on;
+    };
+    const placeNow = (phone: boolean, W: number, H0: number, left: number) => {
+      if (!nowBox) return;
+      nowBox.classList.toggle("who-now--desk", !phone);
+      nowBox.style.left = `${who.offsetLeft + (phone ? 0 : left)}px`;
+      nowBox.style.width = `${phone ? W : W * 0.36}px`;
+      nowBox.style.top = `${who.offsetTop + (phone ? H0 + 18 : H0 / 2)}px`;
+    };
+
     const place = () => {
       const W = who.clientWidth;
       let H = 0;
       all.forEach((c, i) => c.classList.toggle("is-on", i === on));
       // on the wall, every copy of the person talking lights up too
       all.forEach((c, i) => c.classList.toggle("is-same", mode === "wall" && i !== on && srcOf(i) === on));
-      nowBox?.classList.toggle("is-shown", mode === "wall");
+      nowBox?.classList.toggle("is-shown", mode === "wall" || mode === "table");
+      tableEl?.classList.toggle("is-shown", mode === "table");
       if (mode === "wall") {
         const g = (wg = wall());
         who.style.setProperty("--clip-r", g.phone ? "calc(100% + 50vw)" : `${g.Rt}px`);
         who.style.setProperty("--clip-b", `${g.H0}px`);
-        if (nowBox) {
-          nowBox.classList.toggle("who-now--desk", !g.phone);
-          nowBox.style.left = `${who.offsetLeft + (g.phone ? 0 : W * 0.62)}px`;
-          nowBox.style.width = `${g.phone ? W : W * 0.36}px`;
-          nowBox.style.top = `${who.offsetTop + (g.phone ? g.H0 + 18 : g.H0 / 2)}px`;
-        }
+        placeNow(g.phone, W, g.H0, W * 0.62);
         H = g.phone ? g.H0 + 18 + nowHeight(W) + 8 : g.H0;
         wallSet(g);
-        if (shown !== on) {
-          fillNow(on);
-          if (shown !== -1 && !reduce) nowIn?.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 600, easing: "cubic-bezier(.2,.7,.2,1)" });
-          shown = on;
-        }
+        sayNow();
+      } else if (mode === "table") {
+        const g = table();
+        placeNow(g.phone, W, g.H0, W * 0.62);
+        H = g.phone ? g.H0 + 18 + nowHeight(W) + 8 : g.H0;
+        tableSet(g);
+        sayNow();
       } else if (mode === "ring") {
         const g = ring();
         H = g.H;
@@ -584,7 +558,7 @@ export function initHome(s: Scope) {
         });
       }
       // In the carousel and the grid, each echo hides under the card it copies (so it flies out from there next time).
-      if (mode === "flat" || mode === "grid") {
+      if (mode === "flat" || mode === "grid" || mode === "table") {
         all.forEach((c, i) => {
           if (i < n) return;
           const src = real[srcOf(i)];
@@ -593,7 +567,7 @@ export function initHome(s: Scope) {
         });
       }
       who.style.setProperty("--stage-h", `${Math.ceil(H)}px`);
-      if (all.some((c) => c.classList.contains("no-tr"))) s.raf(() => s.raf(() => all.forEach((c) => c.classList.remove("no-tr"))));
+      if (all.some((c) => c.classList.contains("no-tr"))) s.raf(() => s.raf(() => all.forEach((c) => { if (!c.classList.contains("is-dragged")) c.classList.remove("no-tr"); })));
     };
 
     // The wreath turns about once a minute while the ring is on screen and not paused.
@@ -649,7 +623,20 @@ export function initHome(s: Scope) {
       timer = !reduce && inView && !hovering && !paused ? s.interval(() => goTo(on + 1), 3200) : null;
       startSpin();
     };
+    // Table: the seat being dragged (see below); ended by a change of layout, a cancel or letting go
+    let seat: { k: number; id: number; x: number; y: number; cx: number; cy: number; moved: boolean; touch: boolean } | null = null;
+    const endSeat = () => {
+      const was = seat;
+      if (!was) return null;
+      seat = null;
+      const c = real[was.k];
+      if (c.hasPointerCapture?.(was.id)) c.releasePointerCapture(was.id);
+      c.classList.remove("no-tr", "is-dragged");
+      if (was.moved && was.touch) hovering = false;
+      return was;
+    };
     const setMode = (m: Mode, animate: boolean) => {
+      endSeat();
       mode = m;
       who.dataset.layout = m;
       who.classList.remove("who--spinning");
@@ -696,7 +683,7 @@ export function initHome(s: Scope) {
     s.on(who, "pointerleave", (e: PointerEvent) => { if (e.pointerType === "mouse") { hovering = false; run(); } });
     // Swipe sideways on the ring or the carousel to move one person along.
     let x0: number | null = null;
-    s.on(who, "pointerdown", (e: PointerEvent) => { x0 = mode === "grid" ? null : e.clientX; swiped = false; });
+    s.on(who, "pointerdown", (e: PointerEvent) => { x0 = mode === "grid" || mode === "table" ? null : e.clientX; swiped = false; });
     s.on(who, "pointerup", (e: PointerEvent) => {
       if (x0 === null) return;
       const dx = e.clientX - x0;
@@ -706,6 +693,52 @@ export function initHome(s: Scope) {
     s.on(who, "pointercancel", () => { x0 = null; });
     // The browser's own image drag would cancel a mouse swipe (and show a ghost photo).
     s.on(who, "dragstart", (e: Event) => e.preventDefault());
+    // Table: a seat dragged in over the table (near the mic) makes that person talk; let go anywhere else
+    // and it slides back to its place. A drag that moves is not also a tap.
+    real.forEach((c, k) => {
+      s.on(c, "pointerdown", (e: PointerEvent) => {
+        if (mode !== "table" || seat || (e.pointerType === "mouse" && e.button !== 0)) return;
+        seat = { k, id: e.pointerId, x: e.clientX, y: e.clientY, cx: parseFloat(c.style.getPropertyValue("--x")) || 0, cy: parseFloat(c.style.getPropertyValue("--y")) || 0, moved: false, touch: e.pointerType !== "mouse" };
+        c.setPointerCapture?.(e.pointerId);
+        s.clearInterval(timer); // the next person waits (else the seat would move off under the finger); run() restarts it
+        timer = null;
+      });
+      s.on(c, "pointermove", (e: PointerEvent) => {
+        if (!seat || seat.k !== k || e.pointerId !== seat.id) return;
+        const dx = e.clientX - seat.x;
+        const dy = e.clientY - seat.y;
+        if (!seat.moved && Math.hypot(dx, dy) < 6) return;
+        if (!seat.moved) {
+          seat.moved = true;
+          swiped = true; // (so the click that follows is not a tap)
+          c.classList.add("no-tr", "is-dragged");
+          hovering = true;
+          run();
+        }
+        c.style.setProperty("--x", `${seat.cx + dx}px`);
+        c.style.setProperty("--y", `${seat.cy + dy}px`);
+      });
+      const drop = (e: PointerEvent) => {
+        if (!seat || seat.k !== k || e.pointerId !== seat.id) return;
+        const was = endSeat();
+        if (!was?.moved) { run(); return; }
+        const g = table();
+        const w = parseFloat(c.style.getPropertyValue("--w")) || g.sw;
+        const sx = (parseFloat(c.style.getPropertyValue("--x")) || 0) + w / 2;
+        const sy = (parseFloat(c.style.getPropertyValue("--y")) || 0) + w / 2;
+        if (Math.hypot(sx - g.cx, sy - g.cy) < g.TR * 0.85 && k !== on) goTo(k);
+        else place();
+        run();
+      };
+      s.on(c, "pointerup", drop);
+      // a drag the browser takes back is not a drop: the seat slides home
+      s.on(c, "pointercancel", (e: PointerEvent) => {
+        if (!seat || seat.k !== k || e.pointerId !== seat.id) return;
+        endSeat();
+        place();
+        run();
+      });
+    });
     // With one person there is nobody to step to.
     if (n < 2) $$<HTMLElement>(".who-step").forEach((b) => { b.style.display = "none"; });
 
@@ -736,30 +769,17 @@ export function initHome(s: Scope) {
     s.signal.addEventListener("abort", () => ro.disconnect());
   }
 
-  /* ---------- packages: paddles step through the lineup on phones ---------- */
-  const plansEl = $(".plans");
-  if (plansEl) {
-    const cards = $$(".plan", plansEl);
-    const paddles = $$("[data-pdir]");
-    const updPaddles = () => {
-      const max = plansEl.scrollWidth - plansEl.clientWidth - 2;
-      // aria-disabled rather than disabled, so a focused paddle keeps keyboard focus at the end of the row.
-      paddles.forEach((b) => b.setAttribute("aria-disabled", String(Number(b.dataset.pdir) < 0 ? plansEl.scrollLeft <= 2 : plansEl.scrollLeft >= max)));
-    };
-    paddles.forEach((b) =>
-      s.on(b, "click", () => {
-        if (b.getAttribute("aria-disabled") === "true" || cards.length < 2) return;
-        const step = cards[1].offsetLeft - cards[0].offsetLeft;
-        plansEl.scrollBy({ left: Number(b.dataset.pdir) * step, behavior: reduce ? "auto" : "smooth" });
-      }),
-    );
-    let padTick = false;
-    s.on(plansEl, "scroll", () => { if (!padTick) { padTick = true; s.raf(() => { padTick = false; updPaddles(); }); } }, { passive: true });
-    s.on(window, "resize", updPaddles);
-    updPaddles();
-    const seenIO = s.io((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-seen"); seenIO.unobserve(e.target); } }), { threshold: 0.25 });
-    seenIO.observe(plansEl);
-  }
+  /* ---------- how it works: a pinned scene for each step (how.ts) ---------- */
+  initHow(s);
+
+  /* ---------- packages: one stage, a package at a time (packs.ts) ---------- */
+  initPacks(s);
+
+  /* ---------- your names on it: the drive in 3D, engraved as you type (keep.ts) ---------- */
+  initKeep(s);
+
+  /* ---------- the quieter sections' small touches: leaning buttons, settling perks, inked answers (touches.ts) ---------- */
+  initTouches(s);
 
   /* ---------- questions ---------- */
   // Phones: each question opens and closes on its own. Wide screens show a paper card with one

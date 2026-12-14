@@ -26,7 +26,7 @@
 .phero__rig { position: relative; width: min(100%, 760px); margin: 52px auto 0; --rig-line: rgba(255, 255, 255, .42); --rig-fill: var(--slate-2); }
 .phero__rig::before {
   content: ""; position: absolute; left: 50%; top: 50%; width: 120%; height: 140%; translate: -50% -50%; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(214, 176, 106, .18), rgba(214, 176, 106, 0));
+  background: radial-gradient(closest-side, rgba(212, 178, 116, .18), rgba(212, 178, 116, 0));
 }
 .phero__rig .rig { position: relative; }
 .phero__cap { margin: 18px 0 0; font-size: 12px; color: var(--on-slate-3); }

@@ -1,5 +1,6 @@
 /* Behaviour shared by every public page: opening, menu, bar colour, footer, reveals. */
 import { $, $$, cycleTab, focusables, prefersReduced, type Scope } from "./scope";
+import { splitForTyping, typeOut } from "./type";
 
 export const CLOSE_MENU = "norey:close-menu";
 
@@ -120,10 +121,16 @@ export function initSite(s: Scope) {
   return { setMenu, visibleToggle, onScroll };
 }
 
-/** Headings and blocks rise in as they arrive. */
+/** headlines that type themselves in as they arrive (type.ts), where motion is allowed */
+const TYPED = ".sec-title, .final h2";
+
+/** Headings and blocks rise in as they arrive; section titles type themselves in. */
 export function reveal(s: Scope, sel: string) {
+  const typing = new Map<Element, HTMLElement[]>();
+  const motion = !prefersReduced();
   $$(sel).forEach((el) => {
     el.setAttribute("data-reveal", "");
+    if (motion && el.matches(TYPED)) typing.set(el, splitForTyping(el));
     const sibs = [...(el.parentElement?.children ?? [])].filter((c) => c.matches(sel));
     el.style.setProperty("--rd", (Math.min(sibs.indexOf(el), 6) * 0.08).toFixed(2) + "s");
   });
@@ -131,6 +138,8 @@ export function reveal(s: Scope, sel: string) {
     (entries) => entries.forEach((e) => {
       if (e.isIntersecting) {
         e.target.classList.add("in");
+        const letters = typing.get(e.target);
+        if (letters) typeOut(s, letters);
         io.unobserve(e.target);
       }
     }),

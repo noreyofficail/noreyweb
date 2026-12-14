@@ -2,18 +2,18 @@
 
    The tier is decided before three.js is fetched, from what the browser says about the device:
      still — no WebGL 2, a software GPU, the visitor saving data, or 2 GB / 2 cores or less: a picture of
-             the set (public/stage/still-*), no 3D at all
+             the mic (public/stage/still-*), no 3D at all
      low   — a weak GPU or 4 GB or less: one pixel per pixel, no shadow maps, plain materials
      mid   — phones and tablets
      high  — everything else: the glow and the shallow focus too
    While it runs, the stage steps itself down if frames keep running long, and asks for the picture
-   when nothing is left to give up (stage-scene.ts, the governor). Add ?stage=high|mid|low|still to the
+   when nothing is left to give up (mic-scene.ts, the governor). Add ?stage=high|mid|low|still to the
    address to try a tier; the stage then keeps it.
 
    Once loaded, the stage is kept while the visitor is on other pages of the site, so coming back to
    the home page shows it at once (its canvas leaves the page and nothing draws meanwhile). The low
    tier is not kept, to give its memory back; nor is a stage left unvisited for ten minutes. */
-import type { Stage, StageHooks, Tier } from "./stage-scene";
+import type { Stage, StageHooks, Tier } from "./mic-scene";
 
 export type StageTier = Tier | "still";
 
@@ -82,7 +82,7 @@ export function openStage(host: HTMLElement, tier: Tier, fixed: boolean, hooks: 
   }
   if (kept) forget(kept);
   const shared: StageHooks = { ...hooks };
-  const stage = import("./stage-scene").then(({ mountStage }) => mountStage(host, { still: false, tier, fixed, hooks: shared }));
+  const stage = import("./mic-scene").then(({ mountStage }) => mountStage(host, { still: false, tier, fixed, hooks: shared }));
   const k: Kept = { stage, hooks: shared, tier, away: false };
   kept = k;
   stage.then(
