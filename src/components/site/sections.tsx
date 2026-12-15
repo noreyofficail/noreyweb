@@ -35,29 +35,8 @@ export function PeopleSection({ d }: { d: SiteData }) {
         <h2 className="sec-title"><Head text={c.people.title} /></h2>
         <p className="sec-sub">{c.people.sub}</p>
       </div>
-      {/* The same cards in five layouts the visitor picks: a tilted wall of photos, a round table, a turning
-          ring, a flat carousel or a playful grid. Without JavaScript only the grid shows, and the picker stays hidden. */}
-      <div className="who-modes" role="group" aria-label="Choose a layout">
-        <button className="who-mode" type="button" data-mode="wall" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-20 12 12)"><rect x="4" y="4" width="7" height="7" rx="1.4" /><rect x="13" y="4" width="7" height="7" rx="1.4" /><rect x="4" y="13" width="7" height="7" rx="1.4" /><rect x="13" y="13" width="7" height="7" rx="1.4" /></g></svg>Wall
-        </button>
-        <button className="who-mode" type="button" data-mode="table" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5.5" /><circle cx="12" cy="2.8" r="1.6" /><circle cx="20" cy="8" r="1.6" /><circle cx="18.6" cy="17.8" r="1.6" /><circle cx="5.4" cy="17.8" r="1.6" /><circle cx="4" cy="8" r="1.6" /></svg>Table
-        </button>
-        <button className="who-mode" type="button" data-mode="ring" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="4.5" /><rect x="9.5" y="11" width="5" height="7" rx="1.2" /></svg>Ring
-        </button>
-        <button className="who-mode" type="button" data-mode="flat" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="5" width="8" height="14" rx="1.6" /><rect x="2" y="8" width="4" height="8" rx="1.2" /><rect x="18" y="8" width="4" height="8" rx="1.2" /></svg>Flat
-        </button>
-        <button className="who-mode" type="button" data-mode="grid" aria-pressed="true">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="11" height="11" rx="1.6" /><rect x="16" y="3" width="5" height="5" rx="1.2" /><rect x="16" y="10" width="5" height="11" rx="1.2" /><rect x="3" y="16" width="11" height="5" rx="1.2" /></svg>Grid
-        </button>
-      </div>
+      {/* The cards as a tilted wall of photos (home.ts). Without JavaScript they show as a plain grid. */}
       <div className="who-view">
-      {/* Table layout: the table seen from above, the mic in its middle; the seats round it are the cards
-          (first here, so the cards stack above it). */}
-      <div className="who-table" aria-hidden="true"><span className="who-table__mic"><Mark /></span></div>
       <ul className="who" role="list" data-layout="grid">
         {c.people.cards.map((p, i) => (
           <li className="who__card" key={i} style={{ "--i": i } as React.CSSProperties}>
@@ -71,13 +50,12 @@ export function PeopleSection({ d }: { d: SiteData }) {
           </li>
         ))}
       </ul>
-      {/* Wall and table layouts: the person talking, in large type beside them. The same words are on the cards. */}
+      {/* The person talking, in large type beside the wall. The same words are on the cards. */}
       <div className="who-now" aria-hidden="true">
         <div className="who-now__in">
           <b className="who-now__name"><span className="who__live"><i /><i /><i /><i /></span><span className="who-now__who" /></b>
           <q className="who-now__q" />
           <p className="who-now__hint who-now__hint--wall">Tap any photo to hear from someone else.</p>
-          <p className="who-now__hint who-now__hint--table">Drag a seat up to the mic, or tap one.</p>
         </div>
       </div>
       </div>
@@ -196,7 +174,7 @@ function HowDemo({ kind, d }: { kind: DemoKind; d: SiteData }) {
             })}
           </div>
           <p className="cut__label">Your episode</p>
-          <div className="cut__drive"><span className="cut__cap" /><span className="cut__body"><Mark /></span></div>
+          <div className="cut__drive"><span className="cut__cap" /><span className="cut__body"><Mark onDark /></span></div>
           <div className="cut__clips">
             {clips.map((k, i) => (
               <figure className="clip" key={i} style={{ "--i": i } as React.CSSProperties}>
@@ -500,6 +478,62 @@ export function PackRow({ d }: { d: SiteData }) {
           ))}
         </ul>
         <a className="textlink prow__more" href="/packages#compare">Compare packages</a>
+      </div>
+    </section>
+  );
+}
+
+/** A photo seen through the camera: the hero's viewfinder corners and REC tag around it. */
+function Viewfinder({ photo, sizes, label }: { photo: ReturnType<ReturnType<typeof photoOf>>; sizes: string; label: string }) {
+  if (!photo) return null;
+  return (
+    <figure className="vf">
+      <Photo className="vf__img" photo={photo} sizes={sizes} />
+      <span className="vf__rec" aria-hidden="true"><i />REC <b>{label}</b></span>
+    </figure>
+  );
+}
+
+/** Home, after the hero: what Norey is, beside a photo. */
+export function StorySection({ d }: { d: SiteData }) {
+  const { content: c } = d;
+  if (!c.story) return null; // an API older than this section sends no text for it
+  const P = photoOf(d);
+  return (
+    <section data-light="" className="story" id="story">
+      <div className="wrap story__in">
+        <div className="story__txt">
+          <p className="eyebrow">{c.story.eyebrow}</p>
+          <h2 className="sec-title story__title"><Head text={c.story.title} /></h2>
+          <p className="story__p">{c.story.body}</p>
+          <p className="story__p">{c.story.more}</p>
+        </div>
+        <Viewfinder photo={P(c.story.photo)} sizes="(min-width: 900px) 520px, 100vw" label="00:12:04" />
+      </div>
+    </section>
+  );
+}
+
+/** Home, after the packages: what it gives the couple and the guests, beside a photo. */
+export function AudiencesSection({ d }: { d: SiteData }) {
+  const { content: c } = d;
+  if (!c.audiences) return null; // an API older than this section sends no text for it
+  const P = photoOf(d);
+  return (
+    <section data-light="" className="story story--flip" id="audiences">
+      <div className="wrap story__in">
+        <div className="story__txt">
+          <p className="eyebrow">{c.audiences.eyebrow}</p>
+          <ul className="aud">
+            {[c.audiences.couple, c.audiences.guests].map((a, i) => (
+              <li key={i}>
+                <h3 className="aud__t"><Head text={a.title} /></h3>
+                <p className="story__p">{a.body}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <Viewfinder photo={P(c.audiences.photo)} sizes="(min-width: 900px) 520px, 100vw" label="00:47:31" />
       </div>
     </section>
   );

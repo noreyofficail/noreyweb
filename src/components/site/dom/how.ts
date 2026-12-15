@@ -114,7 +114,7 @@ export function initHow(s: Scope) {
       const room = h * 0.18;
       lane.forEach((v, i) => {
         const bh = Math.max(2, v * room * 2);
-        g.fillStyle = v > 0.12 ? `rgba(198, 161, 91, ${0.45 + 0.55 * (i / BARS)})` : "rgba(244, 238, 226, .22)";
+        g.fillStyle = v > 0.12 ? `rgba(255, 255, 255, ${0.45 + 0.55 * (i / BARS)})` : "rgba(255, 255, 255, .22)";
         g.fillRect(i * bw + bw * 0.2, mid - bh / 2, bw * 0.6, bh);
       });
     });

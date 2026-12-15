@@ -8,7 +8,7 @@ import type { Stage } from "../stage/mic-scene";
 import { stageTier } from "../stage/engine";
 import { $, $$, clamp, prefersReduced, type Scope } from "./scope";
 
-const TONE_BG: Record<string, string> = { paper: "var(--paper)", slate: "var(--slate)", gold: "var(--gold)" };
+const TONE_BG: Record<string, string> = { paper: "var(--paper)", slate: "var(--slate)", gold: "var(--greige)" };
 /* data-tone: the words' colours, changed at once; data-ground: the stage's colour, once the flood has covered it */
 
 export function initPacks(s: Scope) {

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 // Rendered whole on each request so it works without JavaScript (see the home page).
 export const instant = false;
 // This page opens on a dark photo band, so the phone's browser bar is dark here.
-export const viewport: Viewport = { themeColor: "#2a2927" };
+export const viewport: Viewport = { themeColor: "#292929" };
 
 export default async function PlannersPage() {
   await connection();

@@ -2,35 +2,16 @@
 import type { Icon } from "@/lib/packages";
 import type { Photo as PhotoData } from "@/lib/site-data";
 
-/** The draft logo: a microphone behind two interlocking rings. */
-export function Mark() {
-  return (
-    <svg className="mk" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-      <g className="mk__mic">
-        <rect className="mk__head" x="50" y="12" width="20" height="42" rx="10" />
-        <path className="mk__grille" d="M53.5 22h13M53.5 28h13M53.5 34h13M53.5 40h13" />
-        <path className="mk__stand" d="M60 93v13M50 107h20" />
-      </g>
-      <circle className="mk__ring mk__ring--a" cx="44" cy="70" r="26" pathLength={1} transform="rotate(-90 44 70)" />
-      <circle className="mk__ring mk__ring--b" cx="76" cy="70" r="26" pathLength={1} transform="rotate(-90 76 70)" />
-      <path className="mk__gap" d="M64.49 86.01A26 26 0 0 1 54.57 93.75" />
-      <path className="mk__lock" d="M64.49 86.01A26 26 0 0 1 54.57 93.75" />
-    </svg>
-  );
+/** Norey's logo mark, cut from Yeron's logo (public/brand): the black-mic one, or the ivory-mic one on dark grounds. */
+export function Mark({ onDark = false }: { onDark?: boolean }) {
+  // eslint-disable-next-line @next/next/no-img-element -- a small fixed file in public/, already its final size
+  return <img className="mk" src={onDark ? "/brand/mark-on-dark.png" : "/brand/mark.png"} alt="" width={400} height={400} decoding="async" />;
 }
 
-/** Gold gradient and line icons, defined once per page and referenced with <use>. */
+/** Line icons, defined once per page and referenced with <use>. */
 export function SvgDefs() {
   return (
     <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="16" y1="40" x2="104" y2="100">
-          <stop offset="0" stopColor="#F6E7BE" />
-          <stop offset=".38" stopColor="#D6B06A" />
-          <stop offset=".68" stopColor="#A47A30" />
-          <stop offset="1" stopColor="#EBD08F" />
-        </linearGradient>
-      </defs>
       <symbol id="i-cam" viewBox="0 0 28 24"><rect x="2" y="6" width="17" height="13" rx="3.5" /><path d="M19 10.5 26 7v11l-7-3.5" /></symbol>
       <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></symbol>
       <symbol id="i-play" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="3.5" /><path d="M10 9v6l5-3z" /></symbol>

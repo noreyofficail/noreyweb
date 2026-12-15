@@ -102,7 +102,7 @@ const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /* ---------- the palette (site.css): charcoal, warm gold, ivory ---------- */
-const CHARCOAL = 0x2a2927;
+const CHARCOAL = 0x292929;
 const GOLD = 0xe0b770; // the metal: a touch lighter than --gold, metal reads darker than paint
 const CHAMPAGNE = 0xebe3d1; // the grille: an ivory metal, like the logo's mic head
 /** the mic's pivot (the yoke's knobs), its tilt toward the speaker, and how high the stand holds it */
@@ -696,7 +696,7 @@ async function build(host: HTMLElement, opts: StageOptions, q: Quality, canvas: 
   await step();
 
   /* ---------- the floor: the page's ivory is behind; the floor here only takes the shadows ---------- */
-  const floorShadow = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ color: new THREE.Color(0x2a2927), opacity: 0.17 }));
+  const floorShadow = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ color: new THREE.Color(0x292929), opacity: 0.17 }));
   floorShadow.rotation.x = -Math.PI / 2;
   floorShadow.receiveShadow = true;
   scene.add(floorShadow);

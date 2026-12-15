@@ -10,14 +10,14 @@ const mono = JetBrains_Mono({ subsets: ["latin"], weight: "variable", variable: 
 
 export const metadata: Metadata = {
   title: "Norey · Wedding Podcast by Yeron",
-  description: "A podcast recorded at your wedding, starring the people who love you. Addis Ababa.",
+  description: "A wedding beyond the wedding: a wedding podcast with the voices, memories and laughter of your favorite people. Addis Ababa.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#2a2927",
+  themeColor: "#292929",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

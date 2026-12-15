@@ -1,5 +1,5 @@
 /* =========================================================
-   Norey — package pages (Gubala, Hubii, Labata).
+   Norey — package pages (Gubala, Hubi, Labata).
    Loaded after style.css; reuses its tokens, bars, buttons, footer.
    ========================================================= */
 
@@ -26,7 +26,7 @@
 .phero__rig { position: relative; width: min(100%, 760px); margin: 52px auto 0; --rig-line: rgba(255, 255, 255, .42); --rig-fill: var(--slate-2); }
 .phero__rig::before {
   content: ""; position: absolute; left: 50%; top: 50%; width: 120%; height: 140%; translate: -50% -50%; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(212, 178, 116, .18), rgba(212, 178, 116, 0));
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0));
 }
 .phero__rig .rig { position: relative; }
 .phero__cap { margin: 18px 0 0; font-size: 12px; color: var(--on-slate-3); }
@@ -58,7 +58,7 @@
 .stats { background: var(--slate); color: var(--on-slate); padding: 110px 0 120px; }
 .stats .eyebrow { color: var(--on-slate-2); }
 .stats__row { display: grid; gap: 0; margin-top: 56px; }
-.stat { padding: 30px 0; text-align: left; border-top: 1px solid var(--line-d); }
+.stat { padding: 30px 0; text-align: left; border-top: 1px solid var(--line-d); container-type: inline-size; }
 .stat:last-child { border-bottom: 1px solid var(--line-d); }
 .stat__num { margin: 0; white-space: nowrap; font-family: var(--display); font-variation-settings: "opsz" 72; text-transform: uppercase; font-size: clamp(80px, 24vw, 150px); font-weight: 900; line-height: .9; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .stat__num > span[data-count], .stat__num { background: var(--gold-grad-slate); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -125,7 +125,7 @@
 @media (min-width: 900px) {
   .phero { padding: 72px 40px 80px; }
   .phero__rig { width: 620px; }
-  .stat__num { font-size: clamp(80px, 9.4vw, 136px); }
+  .stat__num { font-size: min(clamp(80px, 9.4vw, 136px), 31cqi); } /* a range like 90–120 still fits its column */
   .phero__eyebrow { font-size: 13px; }
   .phero__price { font-size: 15px; }
   .stats { padding: 160px 0; }

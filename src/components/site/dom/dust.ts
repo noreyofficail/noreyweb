@@ -9,12 +9,17 @@ type Grain = { sx: number; sy: number; tx: number; ty: number; delay: number; ph
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-/** the mark (parts.tsx Mark, a 120 × 120 box) drawn at `size` px, for its shape */
-function markShape(size: number) {
+/** the mark at `size` px, for its shape: the logo picture itself (parts.tsx Mark) once it has loaded; until
+    then an outline of the same rings and mic, in a 120 × 120 box */
+function markShape(size: number, img: HTMLImageElement | null) {
   const c = document.createElement("canvas");
   c.width = c.height = size;
   const g = c.getContext("2d");
   if (!g) return [];
+  if (img?.complete && img.naturalWidth) {
+    g.drawImage(img, 0, 0, size, size);
+    return inked(g, size);
+  }
   g.scale(size / 120, size / 120);
   g.strokeStyle = g.fillStyle = "#000";
   g.lineWidth = 6;
@@ -35,6 +40,11 @@ function markShape(size: number) {
   g.moveTo(50, 107);
   g.lineTo(70, 107);
   g.stroke();
+  return inked(g, size);
+}
+
+/** the points of a `size` px square canvas that are inked */
+function inked(g: CanvasRenderingContext2D, size: number) {
   const data = g.getImageData(0, 0, size, size).data;
   const pts: [number, number][] = [];
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (data[(y * size + x) * 4 + 3] > 120) pts.push([x, y]);
@@ -72,6 +82,8 @@ export function finalDust(s: Scope) {
   canvas.setAttribute("aria-hidden", "true");
   sec.prepend(canvas);
   sec.classList.add("final--dust");
+  // the logo picture the dust forms: placed again once it has loaded (until then, the outline)
+  const markImg = mark.querySelector("img");
 
   let seed = 11;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -94,7 +106,7 @@ export function finalDust(s: Scope) {
     const sr = sec.getBoundingClientRect();
     const mr = mark.getBoundingClientRect();
     const size = Math.max(16, Math.round(mr.width));
-    const pts = markShape(size);
+    const pts = markShape(size, markImg);
     if (!pts.length) return;
     grains.forEach((p, i) => {
       const [x, y] = pts[Math.floor(((Math.imul(i + 1, 2654435761) >>> 0) / 4294967296) * pts.length)];
@@ -186,7 +198,7 @@ export function finalDust(s: Scope) {
     g.clearRect(0, 0, W, H);
     // the mark's dust fades to a soft trace once formed (the drawn mark stands over it)
     mf = formed ? Math.min(1, mf + dt / 1.2) : Math.max(0, mf - dt / 0.6);
-    g.fillStyle = `rgba(42, 41, 39, ${(0.82 * (1 - 0.6 * mf)).toFixed(3)})`;
+    g.fillStyle = `rgba(41, 41, 41, ${(0.82 * (1 - 0.6 * mf)).toFixed(3)})`;
     let moving = !formed;
     const wantWord = formed && wordOk ? 1 : 0;
     wp = wantWord > wp ? Math.min(1, wp + dt / 2.2) : Math.max(0, wp - dt / 0.9);
@@ -195,7 +207,7 @@ export function finalDust(s: Scope) {
     // (a word that found no room is not drawn at all, rather than left lying about as dust)
     for (let i = 0; i < n + (wordOk ? word.length : 0); i++) {
       const isWord = i >= n;
-      if (i === n) g.fillStyle = "rgba(42, 41, 39, .8)";
+      if (i === n) g.fillStyle = "rgba(41, 41, 41, .8)";
       const p = isWord ? word[i - n] : grains[i];
       const k = isWord ? ease(clamp((wp - p.delay * 0.45) / 0.55)) : ease(clamp((gp - p.delay * 0.4) / 0.6));
       const drift = (1 - k) * 7;
@@ -234,6 +246,7 @@ export function finalDust(s: Scope) {
   const ro = new ResizeObserver(layout);
   ro.observe(sec);
   ro.observe(mark);
+  if (markImg && !(markImg.complete && markImg.naturalWidth)) s.on(markImg, "load", layout, { once: true });
   // the word is drawn in the title's face, which may arrive after this runs
   document.fonts?.ready.then(() => {
     if (!s.signal.aborted) layout();

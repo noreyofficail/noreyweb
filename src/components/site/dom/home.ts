@@ -241,9 +241,10 @@ export function initHome(s: Scope) {
 
   reveal(s, ".eyebrow, .sec-title, .sec-sub, .tile, .pset__pick, .pset__plans, .pset__len, .pset__more, .compare__title, .compare__table, .packs__note, .perks li, .planners .pill, .qa, .final h2, .final p, .final .pill");
 
-  /* ---------- who sits down: the same cards as a tilted wall, a turning ring, a flat carousel or a grid ----------
-     One person "talks" at a time (gold ring, moving voice bars, their question). The picker morphs the
-     cards from one layout to the next; arrows, a swipe or a tap move to another person. */
+  /* ---------- who sits down: the cards as a tilted wall (the ring, carousel, grid and table below are no
+     longer offered) ----------
+     One person "talks" at a time (gold ring, moving voice bars, their question); arrows, a swipe or a tap
+     move to another person. */
   const who = $(".who");
   // Copies left by an earlier run (React runs effects twice in development) are cleared first.
   if (who) $$(".who__card--echo", who).forEach((e) => e.remove());
@@ -254,11 +255,8 @@ export function initHome(s: Scope) {
     const modeBtns = $$<HTMLButtonElement>(".who-mode");
     const whoPause = $(".who-pause");
     const isMode = (m: string | null): m is Mode => m === "wall" || m === "table" || m === "ring" || m === "flat" || m === "grid";
+    // Only the wall is offered (the layout picker was taken off the page); the other layouts' code below is unused
     let mode: Mode = "wall";
-    try {
-      const saved = sessionStorage.getItem("norey-who-layout");
-      if (isMode(saved)) mode = saved;
-    } catch {}
 
     // Echoes: decorative copies that fill out the wall and the ring. Hidden from screen readers; in the
     // carousel and the grid they wait, invisible, under the card they copy.

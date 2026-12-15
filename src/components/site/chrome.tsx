@@ -4,7 +4,12 @@ import type { AllContent } from "@/lib/content";
 import { formatPhone } from "@/lib/content";
 import type { SitePackage } from "@/lib/site-data";
 import { BookLink } from "./book-link";
-import { Mark } from "./parts";
+
+/** Norey's logo mark, a 400 px PNG drawn at the size of its box (the name beside it says what it is). */
+function LogoImg({ src, className }: { src: string; className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element -- a small fixed file in public/, already its final size
+  return <img className={className} src={src} alt="" width={400} height={400} decoding="async" />;
+}
 
 /** Each part of the site has its own page. */
 export const PAGES: [string, string][] = [
@@ -23,8 +28,10 @@ export function SiteNav({ current, cta }: { current: string; cta: React.ReactNod
     <header className="lnav">
       <div className="lnav__in">
         <a className="lnav__title" href="/" aria-label="Norey, home">
+          {/* Norey's logo (public/brand): the black-mic one on the light bar, the ivory-mic one on the dark bar (site.css) */}
           <span className="lnav__mark" data-mark="">
-            <Mark />
+            <LogoImg className="logo--on-dark" src="/brand/mark-on-dark.png" />
+            <LogoImg className="logo--on-light" src="/brand/mark.png" />
           </span>
           <span aria-hidden="true">Norey</span>
         </a>
@@ -96,13 +103,9 @@ export function Footer({ home, crumbs, content, packages }: { home: "" | "/"; cr
         <div className="foot__top">
           <div className="foot__brand">
             <a className="foot__home" href="/">
-              <span className="foot__mark" data-mark="">
-                <Mark />
-              </span>
-              <span className="foot__name">
-                Norey
-                <small>Wedding Podcast by Yeron</small>
-              </span>
+              {/* Norey's full logo, as Yeron made it (public/brand) */}
+              {/* eslint-disable-next-line @next/next/no-img-element -- a small fixed file in public/, already its final size */}
+              <img className="foot__logo" src="/brand/logo-by-yeron.png" alt="Norey Wedding Podcast by Yeron" width={332} height={400} decoding="async" />
             </a>
             <div className="foot__ctas">
               <a className="pill pill--gold pill--sm" href={wa} target="_blank" rel="noopener">WhatsApp us</a>
@@ -113,7 +116,7 @@ export function Footer({ home, crumbs, content, packages }: { home: "" | "/"; cr
           <FootCol title="Explore">
             <li><a href="/who-sits-down">Who sits down</a></li>
             <li><a href="/how-it-works">How it works</a></li>
-            <li><a href="/how-it-works#keep">What you keep</a></li>
+            <li><a href="/how-it-works#keep">What we deliver</a></li>
             <li><a href="/questions">Questions</a></li>
           </FootCol>
           <FootCol title="Packages">
